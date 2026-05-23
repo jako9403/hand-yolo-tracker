@@ -1,0 +1,2 @@
+# Add packages with:
+# .\add-packages.bat opencv-python ultralytics numpy
