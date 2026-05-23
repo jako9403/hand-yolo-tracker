@@ -1,2 +1,4 @@
-# Add packages with:
-# .\add-packages.bat opencv-python ultralytics numpy
+opencv-python
+ultralytics
+numpy
+mediapipe

@@ -1,0 +1,15 @@
+# finger_detect.yaml  —  Ultralytics YOLO dataset config
+# For a more granular finger-tip detection model (optional).
+# You would need to generate labels from a keypoint dataset
+# (e.g. COCO-WholeBody or FreiHAND) using convert_keypoints_to_yolo.py.
+
+path: ./datasets/finger_yolo
+train: images/train
+val:   images/val
+
+names:
+  0: thumb
+  1: index
+  2: middle
+  3: ring
+  4: pinky

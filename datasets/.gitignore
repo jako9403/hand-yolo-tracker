@@ -1,0 +1,12 @@
+# Ignore downloaded / generated dataset folders (large)
+hand_yolo/
+finger_yolo/
+raw/
+*.zip
+*.tar.gz
+
+# Keep config & scripts
+!*.yaml
+!*.py
+!*.md
+!.gitignore

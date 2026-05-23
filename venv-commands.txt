@@ -1,0 +1,25 @@
+# Virtual environment and Python package commands for hand-yolo-tracker
+
+# Create the project virtual environment (Windows PowerShell)
+py -3 -m venv .venv
+
+# Or create the project virtual environment if "python" is on PATH
+python -m venv .venv
+
+# Use install.bat to create and populate the venv automatically
+.\install.bat
+
+# Upgrade pip inside the venv
+.\venv\Scripts\python.exe -m pip install --upgrade pip
+
+# Install requirements from requirements.txt
+.\venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# Install extra packages manually in the venv
+.\venv\Scripts\python.exe -m pip install package-name
+
+# Freeze installed packages into requirements.txt
+.\venv\Scripts\python.exe -m pip freeze > requirements.txt
+
+# Run the PowerShell setup script directly
+powershell -ExecutionPolicy Bypass -File .\setup.ps1

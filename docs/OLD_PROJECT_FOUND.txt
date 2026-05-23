@@ -1,0 +1,22 @@
+I found an older related project here:
+
+C:\Users\laust\Documents\VSCODE\google_hand_detect
+
+Useful files found:
+
+- gesture_demo7.py
+- gesture_demo5.py
+- tools\gesture_state.py
+- tools\event_bus.py
+- models\gesture_recognizer.task
+
+That project uses MediaPipe gesture recognition, not YOLO.
+
+The new project keeps the same general webcam feel:
+
+- Windows-friendly OpenCV camera setup using CAP_DSHOW
+- camera index switching
+- live overlay drawing
+- simple keyboard controls
+
+But this new project uses Ultralytics YOLO for detection.

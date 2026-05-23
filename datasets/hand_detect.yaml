@@ -1,0 +1,14 @@
+# hand_detect.yaml  —  Ultralytics YOLO dataset config
+# Point this at a local folder created by prepare_yolo_dataset.py
+#
+# Expected folder layout under `path`:
+#   images/train/  images/val/
+#   labels/train/  labels/val/
+
+path: ./datasets/hand_yolo       # relative to project root
+train: images/train
+val:   images/val
+
+# Classes
+names:
+  0: hand

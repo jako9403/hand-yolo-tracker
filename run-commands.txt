@@ -1,0 +1,125 @@
+# ============================================================
+#  hand-yolo-tracker  —  Run Commands Reference
+# ============================================================
+#  Copy-paste any command below into your terminal.
+#  All paths assume you are in the project root folder.
+# ============================================================
+
+
+# ---- PROJECT SETUP ----------------------------------------
+
+.\install.bat                         # first-time venv + deps
+.\add-packages.bat package-name       # add a pip package
+.\update-requirements.bat             # refresh requirements.txt
+
+
+# ---- DASHBOARD (GUI) --------------------------------------
+
+.\dashboard.bat                        # opens the full GUI dashboard
+
+
+# ---- LIVE WEBCAM (inference) ------------------------------
+
+# Default: YOLO-World open-vocab "hand" detection
+.\run.bat
+
+# Use a custom-trained YOLO model (any .pt you train below)
+.\run.bat --model models\hand-yolo.pt
+
+# MediaPipe hand-landmark mode (no YOLO needed)
+.\run.bat --mode mediapipe
+
+# Record webcam output to MP4 while running
+.\run.bat --record captures\my-session.mp4
+
+# Process a video file (outputs to captures\<name>-detected.mp4)
+.\run.bat --source my-video.mp4
+
+
+# ============================================================
+#  TRAINING — Hand Detection (single "hand" class)
+# ============================================================
+#  Dataset: datasets\hand_detect.yaml  (EgoHands or your own)
+#  Download first:  python datasets\download_egohands.py --api-key YOUR_KEY
+# ------------------------------------------------------------
+
+# --- YOLOv8 Nano (fastest, least VRAM) ---
+yolo detect train model=yolov8n.pt data=datasets\hand_detect.yaml epochs=50 imgsz=640 batch=16 name=hand-yolov8n
+
+# --- YOLOv8 Small ---
+yolo detect train model=yolov8s.pt data=datasets\hand_detect.yaml epochs=80 imgsz=640 batch=16 name=hand-yolov8s
+
+# --- YOLOv8 Medium ---
+yolo detect train model=yolov8m.pt data=datasets\hand_detect.yaml epochs=100 imgsz=640 batch=8 name=hand-yolov8m
+
+# --- YOLOv8 Large (needs >=8 GB VRAM) ---
+yolo detect train model=yolov8l.pt data=datasets\hand_detect.yaml epochs=100 imgsz=640 batch=4 name=hand-yolov8l
+
+# --- YOLO11 Nano (latest architecture) ---
+yolo detect train model=yolo11n.pt data=datasets\hand_detect.yaml epochs=50 imgsz=640 batch=16 name=hand-yolo11n
+
+# --- YOLO11 Small ---
+yolo detect train model=yolo11s.pt data=datasets\hand_detect.yaml epochs=80 imgsz=640 batch=16 name=hand-yolo11s
+
+# --- YOLO11 Medium ---
+yolo detect train model=yolo11m.pt data=datasets\hand_detect.yaml epochs=100 imgsz=640 batch=8 name=hand-yolo11m
+
+
+# ============================================================
+#  TRAINING — Finger Detection (5 classes, optional)
+# ============================================================
+#  Dataset: datasets\finger_detect.yaml
+# ------------------------------------------------------------
+
+yolo detect train model=yolov8n.pt data=datasets\finger_detect.yaml epochs=80 imgsz=640 batch=16 name=finger-yolov8n
+yolo detect train model=yolo11n.pt data=datasets\finger_detect.yaml epochs=80 imgsz=640 batch=16 name=finger-yolo11n
+
+
+# ============================================================
+#  VALIDATION  (run after training to check metrics)
+# ============================================================
+
+yolo detect val model=runs\detect\hand-yolov8n\weights\best.pt data=datasets\hand_detect.yaml
+yolo detect val model=runs\detect\hand-yolo11n\weights\best.pt data=datasets\hand_detect.yaml
+
+
+# ============================================================
+#  INFERENCE — Run a trained model on images / video
+# ============================================================
+
+# Single image
+yolo detect predict model=runs\detect\hand-yolov8n\weights\best.pt source=test_image.jpg
+
+# Folder of images
+yolo detect predict model=runs\detect\hand-yolo11n\weights\best.pt source=captures\ conf=0.4
+
+# Webcam (camera 0)
+yolo detect predict model=runs\detect\hand-yolov8n\weights\best.pt source=0 show=True
+
+# Video file
+yolo detect predict model=runs\detect\hand-yolov8s\weights\best.pt source=video.mp4 save=True
+
+
+# ============================================================
+#  EXPORT — Convert trained model for deployment
+# ============================================================
+
+# ONNX (cross-platform, good for OpenCV DNN)
+yolo export model=runs\detect\hand-yolov8n\weights\best.pt format=onnx imgsz=640
+
+# TensorRT (NVIDIA GPUs, fastest inference)
+yolo export model=runs\detect\hand-yolov8n\weights\best.pt format=engine imgsz=640
+
+# TFLite (mobile / edge / Raspberry Pi)
+yolo export model=runs\detect\hand-yolov8n\weights\best.pt format=tflite imgsz=640
+
+
+# ============================================================
+#  TIPS
+# ============================================================
+#  - Nano models train fast and work fine for webcam demos.
+#  - Reduce batch= if you run out of GPU memory.
+#  - Add  device=cpu  to any command to force CPU (slow).
+#  - Training results go to  runs\detect\<name>\  automatically.
+#  - Copy best.pt into  models\  to use with run.bat:
+#      copy runs\detect\hand-yolov8n\weights\best.pt models\hand-yolo.pt

@@ -35,3 +35,19 @@ venv/
 *.h5
 *.pkl
 !data/sample_*
+
+# Local model files can get large.
+*.pt
+*.onnx
+*.engine
+models/*.pt
+models/*.onnx
+models/*.engine
+!models/README.md
+
+# Training runs (can be very large)
+runs/
+
+# Runtime captures
+captures/*
+!captures/.gitkeep
