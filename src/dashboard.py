@@ -71,6 +71,47 @@ INFERENCE_MODELS = {
 }
 
 
+# ---------------------------------------------------------------------------
+# How-it-works summary text
+# ---------------------------------------------------------------------------
+HOW_IT_WORKS = (
+    "hand-yolo-tracker uses YOLO object-detection models to find hands "
+    "(or other objects) in a webcam feed or video file in real time.\n\n"
+
+    "WORKFLOW\n"
+    "1. Pick a scenario (hand, finger, or custom object).\n"
+    "2. Download or prepare a labelled dataset (images + YOLO labels).\n"
+    "3. Train a model from the Train tab — choose size, epochs, and go.\n"
+    "4. Run live inference from the Live / Record tab with your webcam.\n"
+    "5. Record the annotated feed to MP4 or process an existing video.\n\n"
+
+    "QUICK START (no training needed)\n"
+    "The Live tab defaults to YOLO-World with a \"hand\" prompt — just press "
+    "Start Live and it works out of the box.\n\n"
+
+    "MODELS\n"
+    "  Nano  — fastest, lowest memory, good for webcam demos.\n"
+    "  Small / Medium — better accuracy, needs more VRAM.\n"
+    "  Large — best accuracy, needs a beefy GPU.\n\n"
+
+    "EXAMPLE: CUSTOM OBJECT (e.g. playing cards)\n"
+    "1. Get a YOLO-format dataset (images + .txt labels + a .yaml config)\n"
+    "   — Roboflow, Kaggle, or label your own with Roboflow/CVAT.\n"
+    "2. Train tab → pick 'Custom Object' → browse to your .yaml.\n"
+    "3. Choose model size, set epochs, hit Start Training.\n"
+    "4. When done, go to Live / Record → pick 'Custom trained model'\n"
+    "   → browse to runs/detect/<name>/weights/best.pt.\n"
+    "5. Hit Start Live — your webcam now detects your custom objects.\n"
+    "6. Hit Record to save the annotated feed as MP4.\n\n"
+
+    "FILES\n"
+    "  datasets/   — dataset configs & download helpers\n"
+    "  models/     — place trained .pt files here\n"
+    "  captures/   — screenshots and recorded videos\n"
+    "  runs/       — training output (metrics, weights)\n"
+)
+
+
 # ===================================================================
 #  Dashboard App
 # ===================================================================
@@ -78,7 +119,7 @@ class DashboardApp:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("hand-yolo-tracker Dashboard")
-        self.root.geometry("780x700")
+        self.root.geometry("780x740")
         self.root.resizable(True, True)
 
         # State
@@ -86,6 +127,7 @@ class DashboardApp:
         self.video_writer: cv2.VideoWriter | None = None
         self.live_running = False
         self.cap: cv2.VideoCapture | None = None
+        self._info_open = False
 
         self._build_ui()
 
@@ -93,8 +135,11 @@ class DashboardApp:
     #  UI Construction
     # ---------------------------------------------------------------
     def _build_ui(self):
+        # -- Collapsible "How It Works" banner --
+        self._build_info_banner()
+
         notebook = ttk.Notebook(self.root)
-        notebook.pack(fill="both", expand=True, padx=8, pady=8)
+        notebook.pack(fill="both", expand=True, padx=8, pady=(0, 8))
 
         # Tab 1 – Training
         self.train_frame = ttk.Frame(notebook)
@@ -115,6 +160,53 @@ class DashboardApp:
         self.status_var = tk.StringVar(value="Ready")
         status_bar = ttk.Label(self.root, textvariable=self.status_var, relief="sunken", anchor="w")
         status_bar.pack(fill="x", side="bottom", padx=4, pady=2)
+
+    # ---- Collapsible Info Banner ----
+    def _build_info_banner(self):
+        """A toggleable summary at the top of the window."""
+        self.info_header = ttk.Frame(self.root)
+        self.info_header.pack(fill="x", padx=8, pady=(8, 0))
+
+        self.info_toggle_btn = ttk.Button(
+            self.info_header,
+            text="▶  How It Works",
+            command=self._toggle_info,
+        )
+        self.info_toggle_btn.pack(side="left")
+
+        ttk.Label(
+            self.info_header,
+            text="hand-yolo-tracker  —  Train, detect, and record with YOLO",
+            font=("Segoe UI", 9),
+            foreground="gray",
+        ).pack(side="left", padx=10)
+
+        # The expandable body (starts hidden)
+        self.info_body = ttk.Frame(self.root)
+        self.info_text = tk.Text(
+            self.info_body,
+            height=22,
+            wrap="word",
+            bg="#1e1e1e",
+            fg="#cccccc",
+            font=("Consolas", 9),
+            padx=10,
+            pady=8,
+            relief="flat",
+            borderwidth=0,
+        )
+        self.info_text.insert("1.0", HOW_IT_WORKS)
+        self.info_text.config(state="disabled")  # read-only
+        self.info_text.pack(fill="x", padx=4, pady=(0, 4))
+
+    def _toggle_info(self):
+        if self._info_open:
+            self.info_body.pack_forget()
+            self.info_toggle_btn.config(text="▶  How It Works")
+        else:
+            self.info_body.pack(fill="x", padx=8, after=self.info_header)
+            self.info_toggle_btn.config(text="▼  How It Works")
+        self._info_open = not self._info_open
 
     # ---- Training Tab ----
     def _build_train_tab(self):
@@ -176,6 +268,7 @@ class DashboardApp:
         # Buttons
         btn_frame = ttk.Frame(f)
         btn_frame.grid(row=7, column=0, columnspan=3, pady=12)
+        ttk.Button(btn_frame, text="📁  New Dataset", command=self._new_dataset).pack(side="left", padx=8)
         ttk.Button(btn_frame, text="▶  Start Training", command=self._start_training).pack(side="left", padx=8)
         ttk.Button(btn_frame, text="📂  Open Runs Folder", command=self._open_runs).pack(side="left", padx=8)
 
@@ -281,6 +374,86 @@ class DashboardApp:
     def _open_runs(self):
         RUNS_DIR.mkdir(parents=True, exist_ok=True)
         os.startfile(str(RUNS_DIR))
+
+    def _new_dataset(self):
+        """Scaffold a new dataset folder + YAML and open it."""
+        import tkinter.simpledialog as sd
+
+        name = sd.askstring(
+            "New Dataset",
+            "Dataset name (e.g. playing-cards, traffic-signs):",
+            parent=self.root,
+        )
+        if not name:
+            return
+        name = name.strip().replace(" ", "-").lower()
+
+        classes_str = sd.askstring(
+            "Classes",
+            "Class names separated by commas\n(e.g.  ace_spades, king_hearts, queen_diamonds):",
+            parent=self.root,
+        )
+        if not classes_str:
+            return
+        classes = [c.strip() for c in classes_str.split(",") if c.strip()]
+
+        # Create folder structure
+        base = DATASETS_DIR / name
+        for sub in ["images/train", "images/val", "labels/train", "labels/val"]:
+            (base / sub).mkdir(parents=True, exist_ok=True)
+
+        # Write YAML
+        yaml_path = DATASETS_DIR / f"{name}.yaml"
+        lines = [
+            f"# {name}.yaml  —  YOLO dataset config\n",
+            f"#\n",
+            f"# Put images in:  datasets/{name}/images/train/  and  images/val/\n",
+            f"# Put labels in:  datasets/{name}/labels/train/  and  labels/val/\n",
+            f"\n",
+            f"path: ./datasets/{name}\n",
+            f"train: images/train\n",
+            f"val:   images/val\n",
+            f"\n",
+            f"names:\n",
+        ]
+        for i, cls in enumerate(classes):
+            lines.append(f"  {i}: {cls}\n")
+
+        yaml_path.write_text("".join(lines), encoding="utf-8")
+
+        # Write a README inside the folder
+        readme = base / "README.txt"
+        if not readme.exists():
+            readme.write_text(
+                f"DATASET: {name}\n"
+                f"{'=' * (9 + len(name))}\n\n"
+                f"Drop your files here:\n\n"
+                f"  images/train/   <-- training images (.jpg/.png)\n"
+                f"  images/val/     <-- validation images\n"
+                f"  labels/train/   <-- YOLO .txt labels for train\n"
+                f"  labels/val/     <-- YOLO .txt labels for val\n\n"
+                f"Label format (one line per object):\n"
+                f"  <class_id> <x_center> <y_center> <width> <height>\n\n"
+                f"Classes:\n"
+                + "".join(f"  {i}: {c}\n" for i, c in enumerate(classes)),
+                encoding="utf-8",
+            )
+
+        # Update the dashboard fields
+        self.dataset_var.set(str(yaml_path.relative_to(PROJECT_ROOT)))
+        self.run_name_var.set(name)
+        self.status_var.set(f"Created dataset: {base}")
+
+        # Open the folder so user can drop files in
+        os.startfile(str(base))
+        messagebox.showinfo(
+            "Dataset Created",
+            f"Folder: datasets/{name}/\n"
+            f"YAML:   datasets/{name}.yaml\n\n"
+            f"Drop your images into images/train/ and images/val/,\n"
+            f"and matching .txt labels into labels/train/ and labels/val/.\n\n"
+            f"Then hit Start Training.",
+        )
 
     def _get_train_cmd(self) -> str:
         model_pt = MODEL_SIZES.get(self.model_var.get(), "yolov8n.pt")

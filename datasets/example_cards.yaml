@@ -1,0 +1,28 @@
+# example_cards.yaml  —  Example YOLO dataset config
+#
+# HOW TO USE:
+#   1. Put your card images (.jpg/.png) in:
+#        datasets/example_cards/images/train/
+#        datasets/example_cards/images/val/
+#
+#   2. Put matching label .txt files in:
+#        datasets/example_cards/labels/train/
+#        datasets/example_cards/labels/val/
+#
+#      Each .txt has one line per object:
+#        <class_id> <x_center> <y_center> <width> <height>
+#      All values are 0.0–1.0 relative to image size.
+#
+#   3. Edit the class names below to match YOUR labels.
+#   4. Select this .yaml in the dashboard Train tab and hit Start Training.
+
+path: ./datasets/example_cards
+train: images/train
+val:   images/val
+
+# Edit these to match your dataset classes
+names:
+  0: ace_spades
+  1: king_hearts
+  2: queen_diamonds
+  3: jack_clubs
